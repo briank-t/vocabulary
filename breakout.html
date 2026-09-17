@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>打磚塊</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    background:#111;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    min-height:100vh;
+    font-family:'Courier New',monospace;
+    user-select:none; overflow-x:hidden;
+}
+canvas { display:block; background:#000; border:2px solid #333; max-width:100%; height:auto; touch-action:none; }
+#ctrl { color:#444; font-size:10px; margin-top:6px; letter-spacing:1px; }
+#touch-pad { display:flex; gap:14px; align-items:center; margin-top:14px; width:100%; max-width:600px; justify-content:center; padding:0 8px; }
+.t-btn { background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.2); border-radius:10px; color:#ddd; font-size:14px; font-weight:bold; font-family:monospace; width:90px; height:62px; cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; }
+.t-btn:active,.t-btn.pressed { background:rgba(255,255,255,0.3); }
+.t-btn.move { border-color:rgba(100,150,255,0.5); color:#88aaff; }
+.t-btn.launch { width:110px; border-color:rgba(255,238,34,0.6); color:#ffee22; }
+</style>
+</head>
+<body>
+<canvas id="c" width="600" height="500"></canvas>
+<div id="ctrl">← → 或拖曳畫面移動板子 ｜ SPACE 發球 ｜ P 暫停</div>
+<div id="touch-pad">
+    <button class="t-btn move" id="btn-L">◀◀</button>
+    <button class="t-btn launch" id="btn-launch">發球</button>
+    <button class="t-btn move" id="btn-R">▶▶</button>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W=600, H=500;
+
+// ── Config ─────────────────────────────────────────────────────────────────
+const PAD_W=90, PAD_H=10, PAD_Y=H-30, PAD_SPEED=6;
+const BALL_R=7, BALL_INIT_SPEED=4.5;
+const BRICK_COLS=10, BRICK_ROWS=6;
+const BRICK_W=52, BRICK_H=18, BRICK_GAP=4;
+const BRICK_OFF_X=14, BRICK_OFF_Y=55;
+
+const ROW_COLORS=['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db','#9b59b6'];
+const ROW_PTS   =[7,        6,        5,        4,        3,        2       ];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let pad, balls, bricks, score, lives, level, paused, gameOver, waitLaunch;
+
+function initBricks(){
+    bricks=[];
+    for(let r=0;r<BRICK_ROWS;r++)
+        for(let c=0;c<BRICK_COLS;c++)
+            bricks.push({
+                x: BRICK_OFF_X + c*(BRICK_W+BRICK_GAP),
+                y: BRICK_OFF_Y + r*(BRICK_H+BRICK_GAP),
+                w: BRICK_W, h: BRICK_H,
+                color: ROW_COLORS[r],
+                pts:   ROW_PTS[r],
+                alive: true,
+                flash: 0,
+            });
+}
+
+function makeBall(){
+    const angle = (-Math.PI/2) + (Math.random()-0.5)*Math.PI*0.5;
+    const spd = BALL_INIT_SPEED + (level-1)*0.4;
+    return { x:pad.x+PAD_W/2, y:PAD_Y-BALL_R-1, vx:Math.cos(angle)*spd, vy:Math.sin(angle)*spd, held:true };
+}
+
+function reset(keepScore=false){
+    pad = { x:W/2-PAD_W/2, y:PAD_Y };
+    if(!keepScore){ score=0; lives=3; level=1; }
+    initBricks();
+    balls=[makeBall()];
+    paused=false; gameOver=false; waitLaunch=true;
+    document.getElementById('c').style.borderColor='#333';
+}
+
+// ── Input ──────────────────────────────────────────────────────────────────
+const K={};
+addEventListener('keydown',e=>{
+    K[e.code]=true;
+    if(e.code==='Space'){
+        if(gameOver){ reset(); return; }
+        if(paused){ paused=false; return; }
+        if(waitLaunch){ launch(); return; }
+        paused=true;
+    }
+    if(e.code==='KeyP'){
+        if(!gameOver&&!waitLaunch) paused=!paused;
+    }
+    if(/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+});
+addEventListener('keyup',e=>{ K[e.code]=false; });
+
+// Mouse / touch
+canvas.addEventListener('mousemove',e=>{
+    const rect=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rect.left)*(W/rect.width);
+    pad.x=Math.max(0,Math.min(W-PAD_W, mx-PAD_W/2));
+});
+canvas.addEventListener('click',()=>{
+    if(gameOver){ reset(); return; }
+    if(waitLaunch) launch();
+    else paused=!paused;
+});
+canvas.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    const rect=canvas.getBoundingClientRect();
+    const mx=(e.touches[0].clientX-rect.left)*(W/rect.width);
+    pad.x=Math.max(0,Math.min(W-PAD_W, mx-PAD_W/2));
+},{passive:false});
+canvas.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    const rect=canvas.getBoundingClientRect();
+    const mx=(e.touches[0].clientX-rect.left)*(W/rect.width);
+    pad.x=Math.max(0,Math.min(W-PAD_W, mx-PAD_W/2));
+    if(gameOver){ reset(); return; }
+    if(waitLaunch) launch();
+},{passive:false});
+
+function launch(){
+    waitLaunch=false;
+    balls.forEach(b=>{ b.held=false; });
+}
+
+// ── Physics ────────────────────────────────────────────────────────────────
+function updateBall(b){
+    if(b.held){ b.x=pad.x+PAD_W/2; b.y=PAD_Y-BALL_R-1; return; }
+
+    b.x+=b.vx; b.y+=b.vy;
+
+    // Wall bounce
+    if(b.x-BALL_R<0)   { b.x=BALL_R;   b.vx=Math.abs(b.vx); }
+    if(b.x+BALL_R>W)   { b.x=W-BALL_R; b.vx=-Math.abs(b.vx); }
+    if(b.y-BALL_R<0)   { b.y=BALL_R;   b.vy=Math.abs(b.vy); }
+
+    // Paddle
+    if(b.vy>0 && b.y+BALL_R>=pad.y && b.y+BALL_R<=pad.y+PAD_H+4
+       && b.x>=pad.x-BALL_R && b.x<=pad.x+PAD_W+BALL_R){
+        b.y=pad.y-BALL_R;
+        // Angle based on hit position (-1 left edge, +1 right edge)
+        const rel=(b.x-(pad.x+PAD_W/2))/(PAD_W/2);
+        const ang=-Math.PI/2 + rel*(Math.PI*0.38);
+        const spd=Math.hypot(b.vx,b.vy);
+        b.vx=Math.cos(ang)*spd;
+        b.vy=Math.sin(ang)*spd;
+    }
+
+    // Brick collision (AABB)
+    for(const br of bricks){
+        if(!br.alive) continue;
+        const closestX=Math.max(br.x, Math.min(b.x, br.x+br.w));
+        const closestY=Math.max(br.y, Math.min(b.y, br.y+br.h));
+        const dx=b.x-closestX, dy=b.y-closestY;
+        if(dx*dx+dy*dy > BALL_R*BALL_R) continue;
+
+        br.alive=false; br.flash=8;
+        score+=br.pts*level;
+
+        // Determine bounce axis
+        const overlapX=BALL_R-Math.abs(dx);
+        const overlapY=BALL_R-Math.abs(dy);
+        if(overlapX<overlapY) b.vx*=-1; else b.vy*=-1;
+        break; // one brick per frame
+    }
+
+    // Lost
+    if(b.y-BALL_R>H) b.dead=true;
+}
+
+function update(){
+    if(paused||gameOver||waitLaunch) return;
+
+    // Paddle movement
+    if(K['ArrowLeft'])  pad.x=Math.max(0,         pad.x-PAD_SPEED);
+    if(K['ArrowRight']) pad.x=Math.min(W-PAD_W,   pad.x+PAD_SPEED);
+
+    balls.forEach(updateBall);
+    balls=balls.filter(b=>!b.dead);
+
+    if(balls.length===0){
+        lives--;
+        if(lives<=0){ gameOver=true; return; }
+        balls=[makeBall()]; waitLaunch=true;
+    }
+
+    const remaining=bricks.filter(b=>b.alive).length;
+    if(remaining===0){
+        level++;
+        initBricks();
+        balls=[makeBall()]; waitLaunch=true;
+    }
+}
+
+// ── Draw ───────────────────────────────────────────────────────────────────
+function drawRoundRect(x,y,w,h,r,fill){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+    ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+    ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+    ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+    ctx.closePath();
+    ctx.fillStyle=fill; ctx.fill();
+}
+
+function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // HUD bar
+    ctx.fillStyle='#1a1a1a'; ctx.fillRect(0,0,W,44);
+    ctx.fillStyle='#fff'; ctx.font='bold 14px monospace';
+    ctx.textAlign='left';  ctx.fillText('SCORE  '+score, 16, 27);
+    ctx.textAlign='center';ctx.fillStyle='#ffee22';
+    ctx.fillText('LEVEL '+level, W/2, 27);
+    ctx.textAlign='right'; ctx.fillStyle='#ff6666';
+    ctx.fillText('♥'.repeat(lives), W-16, 27);
+
+    // Bricks
+    for(const b of bricks){
+        if(!b.alive){
+            if(b.flash>0){ b.flash--; } continue;
+        }
+        const col = b.flash>0 ? '#ffffff' : b.color;
+        drawRoundRect(b.x,b.y,b.w,b.h,3,col);
+        // Highlight
+        ctx.fillStyle='rgba(255,255,255,0.25)';
+        ctx.fillRect(b.x+3,b.y+2,b.w-6,4);
+    }
+
+    // Paddle
+    const grad=ctx.createLinearGradient(pad.x,pad.y,pad.x,pad.y+PAD_H);
+    grad.addColorStop(0,'#88aaff');
+    grad.addColorStop(1,'#2255cc');
+    drawRoundRect(pad.x,pad.y,PAD_W,PAD_H,4,grad);
+
+    // Ball(s)
+    for(const b of balls){
+        ctx.beginPath(); ctx.arc(b.x,b.y,BALL_R,0,Math.PI*2);
+        ctx.fillStyle='#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(b.x-2,b.y-2,BALL_R*0.35,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.fill();
+    }
+
+    // Overlays
+    if(waitLaunch && !gameOver){
+        ctx.fillStyle='rgba(255,238,34,0.85)';
+        ctx.font='bold 15px monospace'; ctx.textAlign='center';
+        ctx.fillText('按 SPACE 或點擊 發球', W/2, H/2+8);
+    }
+    if(paused){
+        ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#ffee22'; ctx.font='bold 40px monospace'; ctx.textAlign='center';
+        ctx.fillText('PAUSE', W/2, H/2);
+    }
+    if(gameOver){
+        ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#ff3333'; ctx.font='bold 50px monospace'; ctx.textAlign='center';
+        ctx.fillText('GAME OVER', W/2, H/2-16);
+        ctx.fillStyle='#aaa'; ctx.font='14px monospace';
+        ctx.fillText('SCORE: '+score+'　　SPACE 重新開始', W/2, H/2+28);
+    }
+}
+
+// ── Loop ───────────────────────────────────────────────────────────────────
+function tick(){
+    update();
+    draw();
+    requestAnimationFrame(tick);
+}
+
+reset();
+requestAnimationFrame(tick);
+
+// ── Touch controls ──────────────────────────────────────────────────────────
+(()=>{
+    let rep=null;
+    function startRep(fn){ fn(); rep=setTimeout(()=>{ rep=setInterval(fn,16); },180); }
+    function stopRep(){ clearTimeout(rep); clearInterval(rep); rep=null; }
+
+    function bind(id,down,up){
+        const el=document.getElementById(id);
+        const d=e=>{e.preventDefault();el.classList.add('pressed');down();};
+        const u=e=>{e.preventDefault();el.classList.remove('pressed');if(up)up();};
+        el.addEventListener('touchstart',d,{passive:false});
+        el.addEventListener('touchend',u,{passive:false});
+        el.addEventListener('touchcancel',u,{passive:false});
+        el.addEventListener('mousedown',d);
+        el.addEventListener('mouseup',u);
+        el.addEventListener('mouseleave',u);
+    }
+    bind('btn-L', ()=>startRep(()=>{ pad.x=Math.max(0,pad.x-PAD_SPEED); }), stopRep);
+    bind('btn-R', ()=>startRep(()=>{ pad.x=Math.min(W-PAD_W,pad.x+PAD_SPEED); }), stopRep);
+    bind('btn-launch', ()=>{
+        if(gameOver){reset();return;}
+        if(waitLaunch){launch();return;}
+        paused=!paused;
+    }, null);
+})();
+</script>
+</body>
+</html>
