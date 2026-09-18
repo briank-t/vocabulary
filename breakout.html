@@ -16,20 +16,19 @@ body {
 }
 canvas { display:block; background:#000; border:2px solid #333; max-width:100%; height:auto; touch-action:none; }
 #ctrl { color:#444; font-size:10px; margin-top:6px; letter-spacing:1px; }
-#touch-pad { display:flex; gap:14px; align-items:center; margin-top:14px; width:100%; max-width:600px; justify-content:center; padding:0 8px; }
-.t-btn { background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.2); border-radius:10px; color:#ddd; font-size:14px; font-weight:bold; font-family:monospace; width:90px; height:62px; cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; }
-.t-btn:active,.t-btn.pressed { background:rgba(255,255,255,0.3); }
-.t-btn.move { border-color:rgba(100,150,255,0.5); color:#88aaff; }
-.t-btn.launch { width:110px; border-color:rgba(255,238,34,0.6); color:#ffee22; }
+#slide-bar { width:100%; max-width:600px; margin-top:14px; padding:0 8px; }
+#slide-track { width:100%; height:66px; background:rgba(255,255,255,0.05); border:2px solid rgba(255,255,255,0.18); border-radius:14px; position:relative; touch-action:none; cursor:grab; user-select:none; -webkit-tap-highlight-color:transparent; }
+#slide-track:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
+#slide-thumb { position:absolute; width:58px; height:50px; top:50%; transform:translateY(-50%); background:rgba(100,150,255,0.28); border:2px solid rgba(130,180,255,0.75); border-radius:9px; pointer-events:none; }
+#bar-hint { color:#444; font-size:10px; letter-spacing:1px; text-align:center; margin-top:5px; }
 </style>
 </head>
 <body>
 <canvas id="c" width="600" height="500"></canvas>
-<div id="ctrl">← → 或拖曳畫面移動板子 ｜ SPACE 發球 ｜ P 暫停</div>
-<div id="touch-pad">
-    <button class="t-btn move" id="btn-L">◀◀</button>
-    <button class="t-btn launch" id="btn-launch">發球</button>
-    <button class="t-btn move" id="btn-R">▶▶</button>
+<div id="ctrl">← → 移動 ｜ SPACE 發球 ｜ P 暫停</div>
+<div id="slide-bar">
+    <div id="slide-track"><div id="slide-thumb"></div></div>
+    <div id="bar-hint">← 左右滑動移動板子 ｜ 點擊發球 →</div>
 </div>
 
 <script>
@@ -271,37 +270,62 @@ function draw(){
 function tick(){
     update();
     draw();
+    if(typeof updateThumb==='function') updateThumb();
     requestAnimationFrame(tick);
 }
 
 reset();
 requestAnimationFrame(tick);
 
-// ── Touch controls ──────────────────────────────────────────────────────────
-(()=>{
-    let rep=null;
-    function startRep(fn){ fn(); rep=setTimeout(()=>{ rep=setInterval(fn,16); },180); }
-    function stopRep(){ clearTimeout(rep); clearInterval(rep); rep=null; }
+// ── Slide bar ──────────────────────────────────────────────────────────────
+const track = document.getElementById('slide-track');
+const thumb  = document.getElementById('slide-thumb');
+const THUMB_W = 58;
 
-    function bind(id,down,up){
-        const el=document.getElementById(id);
-        const d=e=>{e.preventDefault();el.classList.add('pressed');down();};
-        const u=e=>{e.preventDefault();el.classList.remove('pressed');if(up)up();};
-        el.addEventListener('touchstart',d,{passive:false});
-        el.addEventListener('touchend',u,{passive:false});
-        el.addEventListener('touchcancel',u,{passive:false});
-        el.addEventListener('mousedown',d);
-        el.addEventListener('mouseup',u);
-        el.addEventListener('mouseleave',u);
-    }
-    bind('btn-L', ()=>startRep(()=>{ pad.x=Math.max(0,pad.x-PAD_SPEED); }), stopRep);
-    bind('btn-R', ()=>startRep(()=>{ pad.x=Math.min(W-PAD_W,pad.x+PAD_SPEED); }), stopRep);
-    bind('btn-launch', ()=>{
+function updateThumb(){
+    if(!track) return;
+    const tw = track.clientWidth;
+    const pct = (pad.x + PAD_W/2) / W;
+    thumb.style.left = Math.max(0, Math.min(tw - THUMB_W, pct * tw - THUMB_W/2)) + 'px';
+}
+
+let _sx=0, _spx=0, _drag=false;
+
+function onSlideStart(cx){
+    _sx=cx; _spx=pad.x; _drag=false;
+}
+function onSlideMove(cx){
+    const dx=cx-_sx;
+    if(Math.abs(dx)>4) _drag=true;
+    if(!_drag) return;
+    const scale = W / track.clientWidth;
+    pad.x = Math.max(0, Math.min(W-PAD_W, _spx + dx*scale));
+}
+function onSlideEnd(){
+    if(!_drag){
         if(gameOver){reset();return;}
         if(waitLaunch){launch();return;}
         paused=!paused;
-    }, null);
-})();
+    }
+    _drag=false;
+}
+
+track.addEventListener('touchstart', e=>{
+    e.preventDefault(); onSlideStart(e.touches[0].clientX);
+},{passive:false});
+track.addEventListener('touchmove', e=>{
+    e.preventDefault(); onSlideMove(e.touches[0].clientX);
+},{passive:false});
+track.addEventListener('touchend',   e=>{ e.preventDefault(); onSlideEnd(); },{passive:false});
+track.addEventListener('touchcancel',e=>{ e.preventDefault(); _drag=false;  },{passive:false});
+
+track.addEventListener('mousedown', e=>{
+    onSlideStart(e.clientX);
+    const mv=e=>onSlideMove(e.clientX);
+    const up=()=>{ onSlideEnd(); window.removeEventListener('mousemove',mv); window.removeEventListener('mouseup',up); };
+    window.addEventListener('mousemove',mv);
+    window.addEventListener('mouseup',up);
+});
 </script>
 </body>
 </html>
