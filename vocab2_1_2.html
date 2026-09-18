@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>單字學習卡 - Unit 1-4</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F8F9FA;
+    --ink: #2D3436;
+    --yellow: #F39C12;
+    --blue: #3498DB;
+    --green: #27AE60;
+    --red: #E74C3C;
+    --purple: #534AB7;
+    --orange: #E66A15;
+    --teal: #1D9E75;
+    --lblue: #185FA5;
+    --muted: #636E72;
+    --soft: #DFE6E9;
+    --white: #FFFFFF;
+    --card-w: min(420px, 90vw);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: 'Nunito', sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    padding: 20px;
+  }
+  .header { text-align: center; margin-bottom: 16px; }
+  .header h1 { font-size: 1.6rem; font-weight: 800; }
+
+  .unit-switch { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+  .unit-btn {
+    padding: 6px 16px; border-radius: 999px; border: 2px solid var(--soft);
+    background: var(--white); cursor: pointer; font-weight: 700; font-size: 0.9rem;
+    transition: 0.2s; font-family: 'Nunito', sans-serif;
+  }
+  .unit-btn.active.unit-u1 { background: var(--teal); color: white; border-color: var(--teal); }
+  .unit-btn.active.unit-u2 { background: var(--lblue); color: white; border-color: var(--lblue); }
+  .unit-btn.active.unit-u3 { background: var(--purple); color: white; border-color: var(--purple); }
+  .unit-btn.active.unit-u4 { background: var(--orange); color: white; border-color: var(--orange); }
+
+  .mode-switch { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+  .tab-btn {
+    padding: 8px 18px; border-radius: 20px; border: 2px solid var(--soft);
+    background: var(--white); cursor: pointer; font-weight: 700; transition: 0.2s;
+    font-family: 'Nunito', sans-serif;
+  }
+  .tab-btn.active { background: var(--ink); color: var(--white); border-color: var(--ink); }
+
+  .tts-toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .tts-label { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  .toggle-group { display: flex; border: 2px solid var(--soft); border-radius: 20px; overflow: hidden; }
+  .toggle-opt {
+    padding: 6px 14px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    background: var(--white); border: none; transition: 0.2s; color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+  }
+  .toggle-opt.active { background: var(--blue); color: white; }
+
+  #card-mode { width: var(--card-w); text-align: center; }
+
+  .slide-container {
+    background: var(--white); border: 3px solid var(--soft); border-radius: 30px;
+    padding: 35px 20px; position: relative; margin-bottom: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05); transition: border-color 0.3s, background 0.3s;
+    min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .slide-container.playing-u1 { border-color: var(--teal); background: #f0faf6; }
+  .slide-container.playing-u2 { border-color: var(--lblue); background: #eef4fb; }
+  .slide-container.playing-u3 { border-color: var(--purple); background: #f3f2fe; }
+  .slide-container.playing-u4 { border-color: var(--orange); background: #fff7f0; }
+
+  .spell-badge {
+    position: absolute; top: 20px; left: 20px;
+    padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 800; color: white;
+  }
+  .badge-u1 { background: var(--teal); }
+  .badge-u2 { background: var(--lblue); }
+  .badge-u3 { background: var(--purple); }
+  .badge-u4 { background: var(--orange); }
+
+  .tts-indicator {
+    position: absolute; top: 20px; right: 20px;
+    font-size: 0.72rem; font-weight: 700; color: var(--muted);
+    background: var(--soft); padding: 3px 9px; border-radius: 10px;
+  }
+
+  .emoji-fallback { font-size: 4.8rem; display: block; margin-bottom: 15px; cursor: pointer; }
+  .en { font-size: 2.2rem; font-weight: 800; letter-spacing: 1px; color: #2d3436; margin-bottom: 5px; }
+  .zh { font-size: 1.2rem; color: var(--muted); font-weight: 600; }
+  .rule-hint { font-size: 0.85rem; color: var(--muted); margin-top: 10px; font-weight: 600; background: var(--bg); padding: 4px 12px; border-radius: 10px; }
+
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+  .nav-btn {
+    flex: 1; padding: 12px; border-radius: 15px; border: none;
+    background: var(--ink); color: white; font-weight: 700; cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+  }
+  .nav-btn:disabled { background: var(--soft); color: var(--muted); cursor: not-allowed; }
+  .counter { font-weight: 800; color: var(--muted); font-size: 0.9rem; min-width: 60px; text-align: center; }
+
+  #quiz-mode, #input-mode, #score-box { display: none; width: var(--card-w); text-align: center; }
+  .quiz-card { background: var(--white); padding: 35px 25px; border-radius: 28px; box-shadow: 0 15px 30px rgba(0,0,0,0.08); position: relative; }
+  .quiz-btn {
+    width: 80px; height: 80px; border-radius: 50%; background: var(--yellow);
+    border: none; color: white; font-size: 2rem; cursor: pointer; margin-bottom: 20px;
+    box-shadow: 0 5px 0 #d68910; font-family: 'Nunito', sans-serif;
+  }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .opt {
+    padding: 15px; border-radius: 12px; border: 2px solid var(--soft);
+    background: white; cursor: pointer; font-weight: 700; transition: 0.2s;
+    font-family: 'Nunito', sans-serif;
+  }
+  .opt.correct { background: var(--green) !important; color: white !important; border-color: var(--green) !important; }
+  .opt.wrong   { background: var(--red) !important;   color: white !important; border-color: var(--red) !important; }
+
+  .input-container { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .word-input {
+    padding: 15px; border-radius: 12px; border: 2px solid var(--soft);
+    font-size: 1.2rem; font-weight: 700; text-align: center; outline: none;
+    font-family: 'Nunito', sans-serif;
+  }
+  .word-input:focus { border-color: var(--blue); }
+  .submit-btn {
+    padding: 12px; border-radius: 12px; border: none; background: var(--blue);
+    color: white; font-weight: 700; font-size: 1rem; cursor: pointer; font-family: 'Nunito', sans-serif;
+  }
+
+  .feedback-msg { height: 24px; margin-top: 15px; font-weight: 800; font-size: 1rem; }
+  .msg-correct { color: var(--green); }
+  .msg-wrong   { color: var(--red); }
+
+  .spinner {
+    display: none; position: absolute; top: 20px; right: 20px;
+    width: 18px; height: 18px; border: 3px solid currentColor;
+    border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite;
+  }
+  .loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔤 基礎英文單字練習</h1>
+  <p id="sub-title" style="color:var(--muted)">Unit 1 - 字母發音與基礎單字</p>
+</div>
+
+<div class="unit-switch">
+  <button class="unit-btn active unit-u1" id="u-u1" onclick="switchUnit('u1')">Unit 1</button>
+  <button class="unit-btn unit-u2"        id="u-u2" onclick="switchUnit('u2')">Unit 2</button>
+  <button class="unit-btn unit-u3"        id="u-u3" onclick="switchUnit('u3')">Unit 3</button>
+  <button class="unit-btn unit-u4"        id="u-u4" onclick="switchUnit('u4')">Unit 4</button>
+</div>
+
+<div class="mode-switch">
+  <button class="tab-btn active" id="tab-card"  onclick="switchMode('card')">學習卡</button>
+  <button class="tab-btn"        id="tab-quiz"  onclick="switchMode('quiz')">聽力測驗</button>
+  <button class="tab-btn"        id="tab-input" onclick="switchMode('input')">填空測驗</button>
+</div>
+
+<div class="tts-toggle-row">
+  <span class="tts-label">🔊 發音來源：</span>
+  <div class="toggle-group">
+    <button class="toggle-opt active" id="tts-api"     onclick="setTTS('api')">字典音檔 API</button>
+    <button class="toggle-opt"        id="tts-browser" onclick="setTTS('browser')">瀏覽器 TTS</button>
+  </div>
+</div>
+
+<div id="card-mode">
+  <div class="slide-container" id="slide-box" onclick="playCurrentSlide()">
+    <div class="spinner"></div>
+    <div id="spell-badge" class="spell-badge"></div>
+    <span class="tts-indicator" id="tts-mode-badge">API</span>
+    <div id="media-area"></div>
+    <div id="slide-en" class="en"></div>
+    <div id="slide-zh" class="zh"></div>
+    <div id="slide-hint" class="rule-hint"></div>
+    <p style="font-size: 0.8rem; color: var(--muted); margin-top: 15px;">💡 點選卡片可重複播放聲音</p>
+  </div>
+  <div class="controls">
+    <button class="nav-btn" id="prev-btn" onclick="changeSlide(-1)">上一頁</button>
+    <div class="counter" id="counter">1 / 1</div>
+    <button class="nav-btn" id="next-btn" onclick="changeSlide(1)">下一頁</button>
+  </div>
+</div>
+
+<div id="quiz-mode">
+  <div class="quiz-card">
+    <button class="quiz-btn" onclick="playQuizSound()">🔊</button>
+    <p style="font-weight:700; color:var(--muted)">聽聽看，這是哪個單字？</p>
+    <div class="options" id="quiz-options"></div>
+    <div id="feedback" class="feedback-msg"></div>
+  </div>
+</div>
+
+<div id="input-mode">
+  <div class="quiz-card">
+    <button class="quiz-btn" onclick="playQuizSound()">🔊</button>
+    <p style="font-weight:700; color:var(--muted)">聽語音，請輸入正確的單字拼寫：</p>
+    <div class="input-container">
+      <input type="text" id="user-word-input" class="word-input" placeholder="在此輸入單字..." autocomplete="off" onkeydown="if(event.key==='Enter') checkInputAnswer()">
+      <button class="submit-btn" onclick="checkInputAnswer()">提交答案</button>
+    </div>
+    <div id="input-feedback" class="feedback-msg"></div>
+  </div>
+</div>
+
+<div id="score-box">
+  <div class="quiz-card">
+    <h2>測驗結束！</h2>
+    <h1 id="score-num" style="font-size:3.5rem; color:var(--yellow); margin: 15px 0;">0</h1>
+    <p>一次就答對的總分</p>
+    <button class="tab-btn" style="margin-top:20px" onclick="switchMode(currentTestMode)">重新挑戰</button>
+  </div>
+</div>
+
+<script>
+// ─── 單字資料 ────────────────────────────────────────────────
+const allWords = [
+  // Unit 1
+  { unit: 'u1', en: 'alligator', zh: '短吻鱷', emoji: '🐊', hint: '短吻鱷 (長音開頭 a-)' },
+  { unit: 'u1', en: 'bear',      zh: '熊',     emoji: '🐻', hint: 'b- 開頭單字' },
+  { unit: 'u1', en: 'blow',      zh: '吹',     emoji: '💨', hint: '吹氣／吹泡泡' },
+  { unit: 'u1', en: 'bubble',    zh: '泡泡',   emoji: '🫧', hint: '泡泡' },
+  { unit: 'u1', en: 'cat',       zh: '貓',     emoji: '🐱', hint: 'c- 開頭單字' },
+  { unit: 'u1', en: 'at',        zh: '在',     emoji: '📍', hint: '介系詞：在…地點' },
+  { unit: 'u1', en: 'look',      zh: '看',     emoji: '👀', hint: '動詞：看' },
+
+  // Unit 2
+  { unit: 'u2', en: 'duck',      zh: '鴨子',   emoji: '🦆', hint: 'd- 開頭單字' },
+  { unit: 'u2', en: 'elephant',  zh: '大象',   emoji: '🐘', hint: 'e- 開頭單字' },
+  { unit: 'u2', en: 'fish',      zh: '魚',     emoji: '🐟', hint: 'f- 開頭單字' },
+  { unit: 'u2', en: 'a',         zh: '一個',   emoji: '☝️', hint: '冠詞：單數一個' },
+  { unit: 'u2', en: 'I',         zh: '我',     emoji: '🙋', hint: '代名詞：第一人稱主格' },
+  { unit: 'u2', en: 'see',       zh: '看見',   emoji: '👁️', hint: '動詞：看見' },
+  { unit: 'u2', en: 'what',      zh: '什麼',   emoji: '❓', hint: '疑問詞：什麼' },
+
+  // Unit 3
+  { unit: 'u3', en: 'Gary',      zh: '蓋瑞',   emoji: '👦', hint: '專有名詞（人名）' },
+  { unit: 'u3', en: 'go',        zh: '去',     emoji: '🚶', hint: '動詞：前往／去' },
+  { unit: 'u3', en: 'goat',      zh: '山羊',   emoji: '🐐', hint: 'g- 開頭單字' },
+  { unit: 'u3', en: 'grass',     zh: '草地',   emoji: '🌱', hint: '草／草地' },
+  { unit: 'u3', en: 'green',     zh: '綠色',   emoji: '🟢', hint: '顏色：綠色' },
+  { unit: 'u3', en: 'hand',      zh: '手',     emoji: '✋', hint: 'h- 開頭單字' },
+  { unit: 'u3', en: 'Harry',     zh: '哈利',   emoji: '🧒', hint: '專有名詞（人名）' },
+  { unit: 'u3', en: 'horse',     zh: '馬',     emoji: '🐴', hint: 'h- 開頭單字' },
+  { unit: 'u3', en: 'iguana',    zh: '鬃蜥',   emoji: '🦎', hint: 'i- 開頭單字' },
+  { unit: 'u3', en: 'Ina',       zh: '伊娜',   emoji: '👧', hint: '專有名詞（人名）' },
+  { unit: 'u3', en: 'and',       zh: '和／與', emoji: '➕', hint: '連接詞：和' },
+  { unit: 'u3', en: 'we',        zh: '我們',   emoji: '👥', hint: '代名詞：第一人稱複數' },
+  { unit: 'u3', en: 'light',     zh: '光／燈', emoji: '💡', hint: '名詞／形容詞' },
+  { unit: 'u3', en: 'walk',      zh: '散步／走', emoji: '🚶‍♂️', hint: '動詞：步行' },
+
+  // Unit 4
+  { unit: 'u4', en: 'jet',       zh: '噴射機', emoji: '✈️', hint: 'j- 開頭單字' },
+  { unit: 'u4', en: 'Ken',       zh: '肯恩',   emoji: '👱‍♂️', hint: '專有名詞（人名）' },
+  { unit: 'u4', en: 'king',      zh: '國王',   emoji: '🤴', hint: 'k- 開頭單字' },
+  { unit: 'u4', en: 'Larry',     zh: '賴瑞',   emoji: '👨', hint: '專有名詞（人名）' },
+  { unit: 'u4', en: 'lion',      zh: '獅子',   emoji: '🦁', hint: 'l- 開頭單字' },
+  { unit: 'u4', en: 'is',        zh: '是',     emoji: '👉', hint: 'be 動詞（第三人稱單數）' },
+  { unit: 'u4', en: 'make',      zh: '製作',   emoji: '🛠️', hint: '動詞：做／製造' },
+  { unit: 'u4', en: 'crown',     zh: '皇冠',   emoji: '👑', hint: '名詞：王冠' },
+  { unit: 'u4', en: 'tail',      zh: '尾巴',   emoji: '🦊', hint: '名詞：尾巴' }
+];
+
+const unitDescriptions = {
+  u1: 'Unit 1 - 字母發音與基礎單字',
+  u2: 'Unit 2 - 動物與問答常用字',
+  u3: 'Unit 3 - 動作、自然與人名',
+  u4: 'Unit 4 - 角色、動作與物件'
+};
+
+// ─── 狀態 ────────────────────────────────────────────────────
+let currentUnit = 'u1';
+let wordData = [];
+let currentIdx = 0;
+let currentAudio = null;
+let quizIdx = 0;
+let score = 0;
+let isFirstTry = true;
+let quizList = [];
+let ttsMode = 'api';
+let currentTestMode = 'card';
+
+filterWords();
+
+function filterWords() {
+  wordData = allWords.filter(w => w.unit === currentUnit);
+  currentIdx = 0;
+  document.getElementById('sub-title').innerText = unitDescriptions[currentUnit];
+  updateSlide();
+}
+
+function switchUnit(unitKey) {
+  currentUnit = unitKey;
+  document.querySelectorAll('.unit-btn').forEach(b => {
+    b.classList.toggle('active', b.id === `u-${unitKey}`);
+  });
+  filterWords();
+  if (currentTestMode === 'quiz' || currentTestMode === 'input') {
+    startQuiz();
+  }
+}
+
+function updateSlide() {
+  const w = wordData[currentIdx];
+  const mediaArea = document.getElementById('media-area');
+  mediaArea.innerHTML = `<span class="emoji-fallback">${w.emoji}</span>`;
+  document.getElementById('slide-en').innerText = w.en;
+  document.getElementById('slide-zh').innerText = w.zh;
+  document.getElementById('slide-hint').innerText = w.hint;
+  document.getElementById('counter').innerText = `${currentIdx + 1} / ${wordData.length}`;
+
+  const badge = document.getElementById('spell-badge');
+  badge.innerText = currentUnit.toUpperCase();
+  badge.className = `spell-badge badge-${w.unit}`;
+
+  document.getElementById('prev-btn').disabled = currentIdx === 0;
+  document.getElementById('next-btn').disabled = currentIdx === wordData.length - 1;
+  if (currentTestMode === 'card') playCurrentSlide();
+}
+
+function changeSlide(step) {
+  currentIdx = Math.max(0, Math.min(wordData.length - 1, currentIdx + step));
+  updateSlide();
+}
+
+function playCurrentSlide() {
+  const w = wordData[currentIdx];
+  speak(w.en, 'slide-box', w.unit);
+}
+
+// ─── TTS 切換 ────────────────────────────────────────────────
+function setTTS(mode) {
+  ttsMode = mode;
+  document.getElementById('tts-api').classList.toggle('active', mode === 'api');
+  document.getElementById('tts-browser').classList.toggle('active', mode === 'browser');
+  document.getElementById('tts-mode-badge').innerText = mode === 'api' ? 'API' : '瀏覽器';
+}
+
+// ─── Web Audio 音效 ──────────────────────────────────────────
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, duration, vol) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+const playCorrectSfx = () => { playTone(440, 'sine', 0.2, 0.2); setTimeout(() => playTone(660, 'sine', 0.3, 0.2), 150); };
+const playWrongSfx   = () => { playTone(110, 'triangle', 0.5, 0.5); };
+
+// ─── 發音核心 ─────────────────────────────────────────────────
+function speak(word, boxId, unitClass) {
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+  }
+
+  const box = boxId ? document.getElementById(boxId) : null;
+  const playClass = unitClass ? `playing-${unitClass}` : '';
+  if (box && playClass) box.classList.add('loading', playClass);
+
+  if (ttsMode === 'browser') {
+    fallbackTTS(word, box, playClass);
+    return;
+  }
+
+  // 使用標準美式字典語音端點 (type=2 美音, type=1 英音)
+  const cleanWord = word.trim().toLowerCase();
+  const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanWord)}&type=2`;
+  
+  currentAudio = new Audio(audioUrl);
+
+  currentAudio.play().catch(() => {
+    fallbackTTS(word, box, playClass);
+  });
+
+  currentAudio.onended = () => {
+    if (box && playClass) box.classList.remove('loading', playClass);
+  };
+
+  currentAudio.onerror = () => {
+    fallbackTTS(word, box, playClass);
+  };
+}
+
+function fallbackTTS(word, box, playClass) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(word);
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    utter.onend = () => { if (box && playClass) box.classList.remove('loading', playClass); };
+    utter.onerror = () => { if (box && playClass) box.classList.remove('loading', playClass); };
+    window.speechSynthesis.speak(utter);
+  } else if (box && playClass) {
+    box.classList.remove('loading', playClass);
+  }
+}
+
+// ─── 模式切換 ─────────────────────────────────────────────────
+function switchMode(mode) {
+  currentTestMode = mode;
+  ['card', 'quiz', 'input'].forEach(m => {
+    document.getElementById(`tab-${m}`).classList.toggle('active', m === mode);
+    document.getElementById(`${m}-mode`).style.display = m === mode ? 'block' : 'none';
+  });
+  document.getElementById('score-box').style.display = 'none';
+  if (mode === 'quiz' || mode === 'input') startQuiz();
+}
+
+// ─── 測驗邏輯 ─────────────────────────────────────────────────
+function startQuiz() {
+  quizIdx = 0; score = 0;
+  quizList = [...wordData].sort(() => Math.random() - 0.5);
+  showQuiz();
+}
+
+function showQuiz() {
+  if (quizIdx >= quizList.length) {
+    document.getElementById('quiz-mode').style.display = 'none';
+    document.getElementById('input-mode').style.display = 'none';
+    document.getElementById('score-box').style.display = 'block';
+    document.getElementById('score-num').innerText = score;
+    return;
+  }
+  isFirstTry = true;
+
+  if (currentTestMode === 'quiz') {
+    document.getElementById('feedback').innerText = '';
+    const current = quizList[quizIdx];
+    const options = [current.en];
+
+    const pool = wordData.length >= 4 ? wordData : allWords;
+    while (options.length < 4 && options.length < pool.length) {
+      const r = pool[Math.floor(Math.random() * pool.length)].en;
+      if (!options.includes(r)) options.push(r);
+    }
+    options.sort(() => Math.random() - 0.5);
+    document.getElementById('quiz-options').innerHTML = options.map(o =>
+      `<div class="opt" onclick="checkAnswer(this, '${o}')">${o}</div>`
+    ).join('');
+  } else if (currentTestMode === 'input') {
+    document.getElementById('input-feedback').innerText = '';
+    const inputField = document.getElementById('user-word-input');
+    inputField.value = ''; inputField.disabled = false; inputField.focus();
+  }
+  setTimeout(playQuizSound, 500);
+}
+
+function playQuizSound() {
+  if (quizIdx >= quizList.length) return;
+  const current = quizList[quizIdx];
+  speak(current.en, null, current.unit);
+}
+
+function checkAnswer(el, ans) {
+  const correctAns = quizList[quizIdx].en;
+  const feedback = document.getElementById('feedback');
+  if (ans === correctAns) {
+    if (isFirstTry) score++;
+    el.classList.add('correct');
+    playCorrectSfx();
+    feedback.innerHTML = '<span class="msg-correct">太棒了！正確答案 ✨</span>';
+    setTimeout(() => { quizIdx++; showQuiz(); }, 1200);
+  } else {
+    isFirstTry = false;
+    el.classList.add('wrong');
+    playWrongSfx();
+    feedback.innerHTML = '<span class="msg-wrong">不對喔，再試一次！💪</span>';
+    setTimeout(() => { el.classList.remove('wrong'); feedback.innerText = ''; }, 1200);
+  }
+}
+
+function checkInputAnswer() {
+  const inputField = document.getElementById('user-word-input');
+  const userAns = inputField.value.trim().toLowerCase();
+  const correctAns = quizList[quizIdx].en.toLowerCase();
+  const feedback = document.getElementById('input-feedback');
+  if (userAns === correctAns) {
+    if (isFirstTry) score++;
+    inputField.disabled = true;
+    playCorrectSfx();
+    feedback.innerHTML = `<span class="msg-correct">太棒了！正確答案是 ${quizList[quizIdx].en} ✨</span>`;
+    setTimeout(() => { quizIdx++; showQuiz(); }, 1200);
+  } else {
+    isFirstTry = false;
+    playWrongSfx();
+    feedback.innerHTML = '<span class="msg-wrong">拼法不對喔，再聽一次試試看！💪</span>';
+    inputField.focus(); inputField.select();
+    setTimeout(() => { feedback.innerText = ''; }, 1200);
+  }
+}
+</script>
+</body>
+</html>

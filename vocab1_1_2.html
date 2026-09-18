@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英文單字學習 - Unit 1~4</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f8f9fa; --ink:#2d3436; --muted:#636e72; --soft:#dfe6e9;
+  --blue:#3498db; --green:#27ae60; --red:#e74c3c; --yellow:#f39c12;
+  --purple:#6c5ce7; --white:#fff;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {font-family:'Nunito',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:20px}
+.app {max-width:720px;margin:auto}
+.header {text-align:center;margin-bottom:18px}
+.header h1 {font-size:1.55rem;font-weight:800}
+.header p {color:var(--muted);font-size:.9rem;margin-top:4px}
+.tabs,.subtabs {display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.tab,.unit-btn {padding:8px 18px;border-radius:20px;border:2px solid var(--soft);background:#fff;cursor:pointer;font-weight:800;font-family:inherit}
+.tab.active {background:var(--ink);color:white;border-color:var(--ink)}
+.unit-btn.active {background:var(--blue);color:white;border-color:var(--blue)}
+.tts {display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:16px;color:var(--muted);font-weight:700;font-size:.85rem}
+.tts button {padding:6px 12px;border:2px solid var(--soft);background:#fff;cursor:pointer;font-weight:700;font-family:inherit}
+.tts button.active {background:var(--blue);color:#fff;border-color:var(--blue)}
+#card-mode,#quiz-mode,#input-mode,#score-box {width:min(430px,94vw);margin:auto}
+.slide {background:white;border:3px solid var(--soft);border-radius:30px;min-height:390px;padding:45px 20px 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-shadow:0 10px 25px rgba(0,0,0,.05);cursor:pointer}
+.unit-badge {position:absolute;top:18px;left:18px;background:var(--blue);color:white;padding:5px 12px;border-radius:12px;font-size:.8rem;font-weight:800}
+.initial {position:absolute;top:18px;right:18px;background:#eef6fc;color:#185fa5;padding:5px 12px;border-radius:12px;font-size:.8rem;font-weight:800}
+.emoji {font-size:5.5rem;margin-bottom:15px}
+.en {font-size:2.4rem;font-weight:800;letter-spacing:1px}
+.zh {font-size:1.15rem;color:var(--muted);font-weight:700;margin-top:4px}
+.tip {margin-top:12px;background:var(--bg);padding:5px 12px;border-radius:10px;color:var(--muted);font-size:.82rem;font-weight:700}
+.controls {display:flex;gap:12px;align-items:center;margin-top:16px}
+.nav {flex:1;padding:12px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;font-family:inherit;cursor:pointer}
+.nav:disabled {background:var(--soft);color:var(--muted)}
+.counter {min-width:65px;text-align:center;font-weight:800;color:var(--muted)}
+.quiz-card {background:#fff;padding:32px 24px;border-radius:28px;box-shadow:0 15px 30px rgba(0,0,0,.08);text-align:center}
+.sound-btn {width:80px;height:80px;border:0;border-radius:50%;background:var(--yellow);color:#fff;font-size:2rem;cursor:pointer;box-shadow:0 5px 0 #d68910;margin-bottom:16px}
+.options {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.opt {padding:14px;border:2px solid var(--soft);border-radius:12px;background:white;font-weight:800;font-family:inherit;cursor:pointer}
+.opt.correct {background:var(--green);color:#fff;border-color:var(--green)}
+.opt.wrong {background:var(--red);color:#fff;border-color:var(--red)}
+.feedback {height:28px;margin-top:14px;font-weight:800}
+.correct-text {color:var(--green)} .wrong-text {color:var(--red)}
+.input {width:100%;padding:14px;border:2px solid var(--soft);border-radius:12px;text-align:center;font-size:1.15rem;font-weight:800;font-family:inherit;margin-top:18px}
+.submit {width:100%;padding:13px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-family:inherit;margin-top:10px;cursor:pointer}
+#score-box {display:none}
+.score {font-size:3.5rem;color:var(--yellow);font-weight:800;margin:10px}
+.hidden {display:none!important}
+@media(max-width:500px) {body{padding:12px} .slide{min-height:360px} .emoji{font-size:4.7rem} .en{font-size:2rem}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🔤 英文單字學習</h1>
+    <p>Unit 1～4｜看圖、聽音、認單字、拼字練習</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-card" onclick="switchMode('card')">📚 學習卡</button>
+    <button class="tab" id="tab-quiz" onclick="switchMode('quiz')">👂 聽力測驗</button>
+    <button class="tab" id="tab-input" onclick="switchMode('input')">✏️ 拼字測驗</button>
+  </div>
+
+  <div class="subtabs" id="unit-tabs">
+    <button class="unit-btn active" onclick="setUnit(1)">Unit 1</button>
+    <button class="unit-btn" onclick="setUnit(2)">Unit 2</button>
+    <button class="unit-btn" onclick="setUnit(3)">Unit 3</button>
+    <button class="unit-btn" onclick="setUnit(4)">Unit 4</button>
+    <button class="unit-btn" onclick="setUnit(0)">全部 40 字</button>
+  </div>
+
+  <div class="tts">
+    <span>🔊 發音：</span>
+    <button id="tts-api" class="active" onclick="setTTS('api')">字典音檔 API</button>
+    <button id="tts-browser" onclick="setTTS('browser')">瀏覽器 TTS</button>
+  </div>
+
+  <div id="card-mode">
+    <div class="slide" id="slide" onclick="playCurrent()">
+      <div class="unit-badge" id="unit-badge"></div>
+      <div class="initial" id="initial"></div>
+      <div class="emoji" id="emoji"></div>
+      <div class="en" id="en"></div>
+      <div class="zh" id="zh"></div>
+      <div class="tip">💡 點卡片可以再聽一次</div>
+    </div>
+    <div class="controls">
+      <button class="nav" id="prev" onclick="change(-1)">上一個</button>
+      <div class="counter" id="counter"></div>
+      <button class="nav" id="next" onclick="change(1)">下一個</button>
+    </div>
+  </div>
+
+  <div id="quiz-mode" class="hidden">
+    <div class="quiz-card">
+      <button class="sound-btn" onclick="playQuizSound()">🔊</button>
+      <p style="font-weight:800;color:var(--muted)">聽聽看，這是哪個單字？</p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <div id="input-mode" class="hidden">
+    <div class="quiz-card">
+      <button class="sound-btn" onclick="playQuizSound()">🔊</button>
+      <p style="font-weight:800;color:var(--muted)">聽語音，請輸入正確的單字：</p>
+      <input id="answer" class="input" placeholder="輸入英文單字..." autocomplete="off"
+             onkeydown="if(event.key==='Enter') checkInput()">
+      <button class="submit" onclick="checkInput()">提交答案</button>
+      <div class="feedback" id="input-feedback"></div>
+    </div>
+  </div>
+
+  <div id="score-box">
+    <div class="quiz-card">
+      <h2>🎉 測驗完成！</h2>
+      <div class="score" id="score"></div>
+      <p id="score-detail"></p>
+      <button class="tab" style="margin-top:18px" onclick="restartQuiz()">再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const wordData = [
+  {en:'Apple', zh:'蘋果', emoji:'🍎', initial:'A', unit:1},
+  {en:'ant', zh:'螞蟻', emoji:'🐜', initial:'A', unit:1},
+  {en:'alligator', zh:'鱷魚', emoji:'🐊', initial:'A', unit:1},
+  {en:'bear', zh:'熊', emoji:'🐻', initial:'B', unit:1},
+  {en:'box', zh:'盒子', emoji:'📦', initial:'B', unit:1},
+  {en:'bee', zh:'蜜蜂', emoji:'🐝', initial:'B', unit:1},
+  {en:'cat', zh:'貓', emoji:'🐱', initial:'C', unit:1},
+  {en:'car', zh:'汽車', emoji:'🚗', initial:'C', unit:1},
+  {en:'cot', zh:'小床', emoji:'🛏️', initial:'C', unit:1},
+  {en:'bag', zh:'袋子', emoji:'👜', initial:'B', unit:1},
+  {en:'dog', zh:'狗', emoji:'🐶', initial:'D', unit:2},
+  {en:'dad', zh:'爸爸', emoji:'👨', initial:'D', unit:2},
+  {en:'door', zh:'門', emoji:'🚪', initial:'D', unit:2},
+  {en:'elephant', zh:'大象', emoji:'🐘', initial:'E', unit:2},
+  {en:'egg', zh:'蛋', emoji:'🥚', initial:'E', unit:2},
+  {en:'eight', zh:'八', emoji:'8️⃣', initial:'E', unit:2},
+  {en:'fox', zh:'狐狸', emoji:'🦊', initial:'F', unit:2},
+  {en:'fish', zh:'魚', emoji:'🐟', initial:'F', unit:2},
+  {en:'fan', zh:'電風扇', emoji:'🪭', initial:'F', unit:2},
+  {en:'desk', zh:'書桌', emoji:'🪑', initial:'D', unit:2},
+  {en:'girl', zh:'女孩', emoji:'👧', initial:'G', unit:3},
+  {en:'goat', zh:'山羊', emoji:'🐐', initial:'G', unit:3},
+  {en:'gift', zh:'禮物', emoji:'🎁', initial:'G', unit:3},
+  {en:'hat', zh:'帽子', emoji:'🎩', initial:'H', unit:3},
+  {en:'horse', zh:'馬', emoji:'🐴', initial:'H', unit:3},
+  {en:'hand', zh:'手', emoji:'✋', initial:'H', unit:3},
+  {en:'insect', zh:'昆蟲', emoji:'🐞', initial:'I', unit:3},
+  {en:'iguana', zh:'鬣蜥', emoji:'🦎', initial:'I', unit:3},
+  {en:'igloo', zh:'冰屋', emoji:'🏠', initial:'I', unit:3},
+  {en:'hippo', zh:'河馬', emoji:'🦛', initial:'H', unit:3},
+  {en:'jam', zh:'果醬', emoji:'🍓', initial:'J', unit:4},
+  {en:'jet', zh:'噴射機', emoji:'✈️', initial:'J', unit:4},
+  {en:'juice', zh:'果汁', emoji:'🧃', initial:'J', unit:4},
+  {en:'king', zh:'國王', emoji:'👑', initial:'K', unit:4},
+  {en:'key', zh:'鑰匙', emoji:'🔑', initial:'K', unit:4},
+  {en:'koala', zh:'無尾熊', emoji:'🐨', initial:'K', unit:4},
+  {en:'lion', zh:'獅子', emoji:'🦁', initial:'L', unit:4},
+  {en:'lemon', zh:'檸檬', emoji:'🍋', initial:'L', unit:4},
+  {en:'lamp', zh:'檯燈', emoji:'💡', initial:'L', unit:4},
+  {en:'lock', zh:'鎖', emoji:'🔒', initial:'L', unit:4}
+];
+
+let unit = 1, idx = 0, currentAudio = null, ttsMode = 'api';
+let mode = 'card', quizList = [], quizIdx = 0, score = 0, firstTry = true;
+
+function visibleWords() {
+  return unit === 0 ? wordData : wordData.filter(w => w.unit === unit);
+}
+function setUnit(u) {
+  unit = u; idx = 0;
+  document.querySelectorAll('.unit-btn').forEach((b,i) => b.classList.toggle('active', (u === 0 && i===4) || (u !== 0 && i===u-1)));
+  if(mode === 'card') renderSlide();
+  else startQuiz();
+}
+function renderSlide() {
+  const list = visibleWords(), w = list[idx];
+  document.getElementById('emoji').textContent=w.emoji;
+  document.getElementById('en').textContent=w.en;
+  document.getElementById('zh').textContent=w.zh;
+  document.getElementById('unit-badge').textContent='Unit '+w.unit;
+  document.getElementById('initial').textContent='字首 '+w.initial;
+  document.getElementById('counter').textContent=(idx+1)+' / '+list.length;
+  document.getElementById('prev').disabled=idx===0;
+  document.getElementById('next').disabled=idx===list.length-1;
+}
+function change(n) {
+  const list=visibleWords(); idx=Math.max(0,Math.min(list.length-1,idx+n)); renderSlide(); playCurrent();
+}
+function setTTS(m) {
+  ttsMode=m;
+  document.getElementById('tts-api').classList.toggle('active',m==='api');
+  document.getElementById('tts-browser').classList.toggle('active',m==='browser');
+}
+function stopAudio() {
+  if(currentAudio) { currentAudio.pause(); currentAudio=null; }
+  if('speechSynthesis' in window && window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+}
+function speak(word) {
+  stopAudio();
+  if(ttsMode==='browser') {
+    fallback(word);
+    return;
+  }
+  const cleanWord = word.trim().toLowerCase();
+  const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanWord)}&type=2`;
+  currentAudio = new Audio(url);
+  currentAudio.play().catch(() => fallback(word));
+  currentAudio.onerror = () => fallback(word);
+}
+function fallback(word) {
+  if(!('speechSynthesis' in window)) return;
+  const u=new SpeechSynthesisUtterance(word); u.lang='en-US'; u.rate=.9; speechSynthesis.speak(u);
+}
+function playCurrent() {
+  const w=visibleWords()[idx]; if(w) speak(w.en);
+}
+function switchMode(m) {
+  mode=m;
+  ['card','quiz','input'].forEach(x=>document.getElementById(x+'-mode').classList.toggle('hidden',x!==m));
+  document.getElementById('score-box').style.display='none';
+  document.getElementById('tab-card').classList.toggle('active',m==='card');
+  document.getElementById('tab-quiz').classList.toggle('active',m==='quiz');
+  document.getElementById('tab-input').classList.toggle('active',m==='input');
+  document.getElementById('unit-tabs').classList.toggle('hidden',false);
+  if(m==='card') renderSlide(); else startQuiz();
+}
+function startQuiz() {
+  quizIdx=0; score=0; firstTry=true;
+  quizList=[...visibleWords()].sort(()=>Math.random()-.5);
+  document.getElementById('score-box').style.display='none';
+  if(mode==='quiz') document.getElementById('quiz-mode').classList.remove('hidden');
+  if(mode==='input') document.getElementById('input-mode').classList.remove('hidden');
+  showQuiz();
+}
+function showQuiz() {
+  if(quizIdx>=quizList.length) {
+    document.getElementById('quiz-mode').classList.add('hidden');
+    document.getElementById('input-mode').classList.add('hidden');
+    document.getElementById('score-box').style.display='block';
+    document.getElementById('score').textContent=score+' / '+quizList.length;
+    document.getElementById('score-detail').textContent='第一次就答對：'+score+' 題';
+    return;
+  }
+  firstTry=true;
+  if(mode==='quiz') {
+    document.getElementById('feedback').textContent='';
+    const current=quizList[quizIdx], opts=[current.en];
+    while(opts.length<4) {
+      const r=visibleWords()[Math.floor(Math.random()*visibleWords().length)].en;
+      if(!opts.includes(r)) opts.push(r);
+    }
+    opts.sort(()=>Math.random()-.5);
+    document.getElementById('options').innerHTML=opts.map(o=>`<button class="opt" onclick="checkChoice(this, ${JSON.stringify(o)})">${o}</button>`).join('');
+  } else {
+    document.getElementById('input-feedback').textContent='';
+    const a=document.getElementById('answer'); a.value=''; a.disabled=false;
+    setTimeout(()=>a.focus(),50);
+  }
+  setTimeout(playQuizSound,350);
+}
+function playQuizSound() { if(quizIdx<quizList.length) speak(quizList[quizIdx].en); }
+function checkChoice(el,ans) {
+  const correct=quizList[quizIdx].en, fb=document.getElementById('feedback');
+  if(ans===correct) {
+    if(firstTry) score++;
+    el.classList.add('correct'); fb.innerHTML='<span class="correct-text">太棒了！答對了 ✨</span>';
+    document.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+    setTimeout(()=>{quizIdx++;showQuiz()},900);
+  } else {
+    firstTry=false; el.classList.add('wrong'); fb.innerHTML='<span class="wrong-text">再試一次！💪</span>';
+    setTimeout(()=>el.classList.remove('wrong'),700);
+  }
+}
+function checkInput() {
+  const a=document.getElementById('answer'), fb=document.getElementById('input-feedback');
+  const ans=a.value.trim().toLowerCase(), correct=quizList[quizIdx].en.toLowerCase();
+  if(ans===correct) {
+    if(firstTry) score++; a.disabled=true;
+    fb.innerHTML='<span class="correct-text">太棒了！正確答案是 '+quizList[quizIdx].en+' ✨</span>';
+    setTimeout(()=>{quizIdx++;showQuiz()},900);
+  } else {
+    firstTry=false; fb.innerHTML='<span class="wrong-text">拼法不對，再聽一次試試看！</span>';
+    a.focus(); a.select();
+  }
+}
+function restartQuiz() { startQuiz(); }
+
+renderSlide();
+</script>
+</body>
+</html>
